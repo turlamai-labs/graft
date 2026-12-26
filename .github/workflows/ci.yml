@@ -20,17 +20,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [[self-hosted, linux, x64], [self-hosted, windows, x64]]
         racket-version: ["9.0", "9.3"]
         # Fast PR feedback: latest Racket everywhere, legacy 9.0 only on Linux
         # and macOS. Every main push still exercises the full 3 x 2 matrix.
-        exclude: ${{ fromJSON(github.event_name == 'pull_request' && '[{"os":"windows-latest","racket-version":"9.0"}]' || '[]') }}
     runs-on: ${{ matrix.os }}
+    if: ${{ !(github.event_name == 'pull_request' && ((contains(matrix.os, 'windows'))) && matrix.racket-version == '9.0') }}
     steps:
       - uses: actions/checkout@v7
-      - uses: Bogdanp/setup-racket@v1.15
-        with:
-          version: ${{ matrix.racket-version }}
       - name: Install package
         run: raco pkg install --auto --no-docs --name graft "${{ github.workspace }}"
       - name: Compile
@@ -73,12 +70,9 @@ jobs:
 
   quality:
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - uses: actions/checkout@v7
-      - uses: Bogdanp/setup-racket@v1.15
-        with:
-          version: "9.3"
       - name: Install package with documentation
         run: raco pkg install --auto --name graft "${{ github.workspace }}"
       - name: Check declared package dependencies
